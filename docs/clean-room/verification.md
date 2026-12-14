@@ -8,8 +8,8 @@ Run `./scripts/short.sh` for the fast gate and `./scripts/full.sh` for the
 complete gate. They invoke `cargo fmt --check`,
 `cargo clippy --all-targets -- -D warnings`, `cargo test`,
 `cargo test --release`, the demo and the real native AOT proof. Ratchet is
-pinned to release v0.6.4 of `all-the-rest/ratchet-cli` (the tag is
-lightweight and points at commit `dc43a9a322dd5906a49bc3bd4d7d8e3f8c327c0a`);
+pinned to release v0.8.0 of `all-the-rest/ratchet-cli` (the tag is
+lightweight and points at commit `dcb6a489d13aa9c7513584caf739deb7d97dcaee`);
 a missing or mismatched tool fails
 instead of skipping the gate.
 
