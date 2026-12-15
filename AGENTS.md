@@ -9,6 +9,21 @@ analysis remains blocked and no REA Evidence exists. Read
 `docs/clean-room/protocol.md` and `docs/clean-room/gba-contract.md` before
 changing behavior.
 
+## Mandatory on-demand reads
+
+`AGENTS.md` stays the always-loaded rule set. The following must be read
+**before** the named trigger; they are focused on-demand docs, not duplicates
+kept here:
+
+| Trigger | Must read first |
+| --- | --- |
+| Changing any behavior | `docs/clean-room/protocol.md` and `docs/clean-room/gba-contract.md` |
+| Modifying the AOT integration test / generated harness, making native-proof or end-to-end evidence claims, or running fresh independent verification | [`docs/agent-verification-runbook.md`](docs/agent-verification-runbook.md) |
+| Any work under `apps/rune/` | [`apps/rune/AGENTS.md`](apps/rune/AGENTS.md) (nested D54 rules) plus "Hard boundaries" below |
+| Using a local hardware-test ROM | `tests/roms/gba-tests/README.md` |
+| Writing generated artifacts | Never delete or overwrite `output/` files you did not create. Write verification artifacts only under ignored `output/` or an owned temporary directory. |
+| Touching the source-size counter, Ratchet config or baselines | `scripts/lib.sh` (pin), `ratchet.config.jsonc`, and "Source size limit" below |
+
 ## Issue tracker
 
 GitHub Issues are the authoritative open-work record:
@@ -45,11 +60,11 @@ Rune is the canonical synthetic UI for desktop, browser and iOS; Android retains
 ```
 
 Rune is outside `short.sh`/`full.sh`, needs no Ratchet, and its host gate never
-opens a GPU window. It overrides `CARGO_TARGET_DIR` to root-level `target/rune`.
-Do not run Cargo inside apps without a root-level target because generated
-`target/*.rs` files are scanned.
-
-The browser gate uses pinned tools/Chromium from `scripts/web-browsers-install.sh`; `--build-only` is partial evidence:
+opens a GPU window. It overrides `CARGO_TARGET_DIR` to root-level `target/rune`;
+do not run Cargo inside apps without a root-level target because generated
+`target/*.rs` files are scanned. The browser gate uses pinned tools/Chromium
+from `scripts/web-browsers-install.sh`; `--build-only` is partial evidence
+(Rune build/adapter checks; skips Chromium runtime checks):
 
 ```text
 ./scripts/web.sh --build-only  # Rune build/adapter checks; skips Chromium runtime checks
@@ -59,16 +74,13 @@ Rune's browser gate uses pinned tools under root `target/`; do not install globa
 tools. These gates are independent of the default workspace and
 `short.sh`/`full.sh`.
 
-CI runs the same two scripts. A separate `macos-arm-native-aot` job on
-`macos-latest` asserts an `aarch64-apple-darwin` host and runs the synthetic
-`aot_target_build` and `cli_aot_build` integration targets for ROM-bound native
-AOT. That job builds for its ARM runner host; it is not the x86 cross-target
-test described by the optional local ROM procedure or a platform-support claim.
-CI uses repository-generated synthetic fixtures; the separately documented
-hardware-test ROMs under `tests/roms/gba-tests/` are local-only, read-only test
+CI runs the same two scripts; job-level detail (including the separate
+`macos-arm-native-aot` job) is in
+[`docs/agent-verification-runbook.md`](docs/agent-verification-runbook.md)
+§ "CI job notes". CI uses repository-generated synthetic fixtures only: the
+hardware-test ROMs under `tests/roms/gba-tests/` are local-only, read-only
 inputs and must never be fetched or executed by CI, or included in CI jobs or
-artifacts. Their optional local manual use is documented with the ROMs.
-The Rune workflow runs `scripts/frontend.sh`, `scripts/web.sh` and the iOS
+artifacts. The Rune workflow runs `scripts/frontend.sh`, `scripts/web.sh` and the iOS
 simulator smoke. Root gates remain:
 
 ```text
@@ -78,8 +90,10 @@ cargo test
 cargo test --release
 ```
 
-Ratchet is pinned to release `v0.6.4` of `all-the-rest/ratchet-cli` (the tag is
-lightweight and points at commit `dc43a9a322dd5906a49bc3bd4d7d8e3f8c327c0a`). The scripts use `RATCHET_BIN` when
+Ratchet is pinned to release `v0.8.0` of `all-the-rest/ratchet-cli` (the tag is
+lightweight and points at commit `dcb6a489d13aa9c7513584caf739deb7d97dcaee` —
+source of truth: `RATCHET_VERSION` in `scripts/lib.sh` and the pinned
+`all-the-rest/ratchet-cli` actions in `.github/workflows/`). The scripts use `RATCHET_BIN` when
 set, otherwise `ratchet` on `PATH`, and fail with diagnostics when the tool is
 missing or reports another version. Baselines are machine-written with
 `ratchet baseline init/update`; never hand-edit `ratchet.baseline.json`.
@@ -99,47 +113,30 @@ population is an error.
 `src/bin/quality-counter` is the single counting implementation. It feeds the
 hard gate (`--hard`), the Ratchet rules and reports. The hard gate is enforced
 directly by `scripts/short.sh` and CI as well as by a zero-debt Ratchet ceiling,
-so a baseline edit or `baseline raise` cannot dilute it.
-
-`cargo test` includes the substantive AOT integration test in
-`crates/aot/tests/aot_native.rs`. That test writes an independently generated
-synthetic ROM fixture, generates a Rust harness that binds SHA-256+length (never
-an embedded ROM array), builds it with the installed `cargo` inside an owned
-temporary directory, sets a separate `CARGO_TARGET_DIR`, uses `--offline`,
-executes it with an explicit `--rom PATH`, and compares the native state with the
-IR reference. The generated manifest depends only on the sibling
-`gba-native-core` package (renamed to the `gba_native` source namespace), never
-on the AOT crate or the root facade; the test asserts the actual Cargo tree. It
-also checks fallback, wrong-ROM rejection and an independently expected
-immediate-family regression. `crates/core/tests/isa_golden.rs` checks
-decode/flags/memory against hand-derived ISA expectations.
+so a baseline edit or `baseline raise` cannot dilute it. The substantive AOT
+integration test mechanics moved to
+[`docs/agent-verification-runbook.md`](docs/agent-verification-runbook.md)
+§ "What the AOT integration test does" — mandatory reading before touching it.
 
 ## Fresh independent verification
 
-Use a clean target directory so stale artifacts cannot hide a failure:
-
-```text
-CARGO_TARGET_DIR="$(mktemp -d)/target" cargo test
-CARGO_TARGET_DIR="$(mktemp -d)/target" cargo test --release
-cargo run -- demo --out output/verify-demo.ppm
-cargo run -- aot proof
-```
-
-Do not delete or overwrite `output/` contents that you did not create. All
-generated artifacts belong under the git-ignored `output/` directory or an owned
-temporary directory.
+Use a clean target directory so stale artifacts cannot hide a failure; the
+exact commands and the `output/` ownership rule are in
+[`docs/agent-verification-runbook.md`](docs/agent-verification-runbook.md)
+§ "Fresh independent verification" (mandatory before using those commands as
+evidence).
+Never delete or overwrite files in `output/` that you did not create. All
+generated artifacts belong under the git-ignored `output/` directory or an
+owned temporary directory.
 
 ## End-to-end evidence commands
 
-```text
-cargo run -- demo --size 480x320 --backend nearest
-cargo run -- aot proof
-cargo run -- info "<optional user-supplied .gba>"   # read-only
-```
-
-Expected native proof properties: 4 discovered ROM blocks / 17 translated
-instructions, 230,411 guest instructions, 0 fallbacks, and
-`native_vs_reference=match`. This is evidence for the synthetic fixture only.
+Commands, expected native-proof properties and their synthetic-fixture-only
+scope are in [`docs/agent-verification-runbook.md`](docs/agent-verification-runbook.md)
+§ "End-to-end evidence commands" — mandatory reading before making any proof
+claim. In short: `cargo run -- aot proof` must report
+`native_vs_reference=match` for the synthetic fixture; that is evidence for
+the fixture only, never a retail-compatibility claim.
 
 ## Hard boundaries
 

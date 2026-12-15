@@ -50,9 +50,9 @@ files. An empty selection is an error.
 
 `scripts/short.sh` is the fast local gate; `scripts/full.sh` adds the debug and
 release suites, the demo and the real native proof. CI executes the same two
-scripts. Ratchet is pinned to release v0.6.4 of `all-the-rest/ratchet-cli` (the tag
+scripts. Ratchet is pinned to release v0.8.0 of `all-the-rest/ratchet-cli` (the tag
 is lightweight and points at commit
-`dc43a9a322dd5906a49bc3bd4d7d8e3f8c327c0a`); a missing or mismatched
+`dcb6a489d13aa9c7513584caf739deb7d97dcaee`); a missing or mismatched
 tool fails the gate instead of skipping it.
 
 ## D5 — Evidence language stays explicit

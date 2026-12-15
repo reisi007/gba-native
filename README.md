@@ -347,18 +347,18 @@ The underlying gates are `cargo fmt --check`,
 `crates/core` and `crates/aot` in `default-members`, so those bare commands
 select all three; `apps/rune` and `apps/android` are separate packages outside
 that workspace. Ratchet is pinned to
-release `v0.6.4` of `all-the-rest/ratchet-cli` (the tag is lightweight and
-points at commit `dc43a9a322dd5906a49bc3bd4d7d8e3f8c327c0a`); CI installs it with the official
+release `v0.8.0` of `all-the-rest/ratchet-cli` (the tag is lightweight and
+points at commit `dcb6a489d13aa9c7513584caf739deb7d97dcaee`); CI installs it with the official
 action pinned to the commit. Locally the scripts use `RATCHET_BIN` or
 `ratchet` on `PATH`, validate the version and fail closed when it is missing:
 
 ```text
-RATCHET_BIN=/path/to/ratchet-0.6.4 ./scripts/short.sh
-RATCHET_BIN=/path/to/ratchet-0.6.4 ./scripts/full.sh
+RATCHET_BIN=/path/to/ratchet-0.8.0 ./scripts/short.sh
+RATCHET_BIN=/path/to/ratchet-0.8.0 ./scripts/full.sh
 ```
 
 The scripts resolve the repository root themselves, so they can be run from
-any working directory. The pinned source can be built from the `v0.6.4` tag of
+any working directory. The pinned source can be built from the `v0.8.0` tag of
 `all-the-rest/ratchet-cli`; the scripts never download or install anything.
 
 Every maintained Rust source/test file is limited to 500 physical lines
