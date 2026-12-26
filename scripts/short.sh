@@ -38,4 +38,6 @@ info "target-gc regression tests"
 python3 "$ROOT/scripts/test_target_gc.py" -q
 
 info "short gate passed"
-run_target_gc
+if [ "${TARGET_GC_DEFER:-0}" -ne 1 ]; then
+  run_target_gc
+fi

@@ -21,7 +21,7 @@ require_cargo
 RATCHET=$(resolve_ratchet)
 
 info "short gate"
-"$ROOT/scripts/short.sh" "$@"
+TARGET_GC_DEFER=1 "$ROOT/scripts/short.sh" "$@"
 
 info "cargo test (debug, includes the native AOT integration test)"
 cargo test --offline
