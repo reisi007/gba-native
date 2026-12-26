@@ -118,6 +118,37 @@ class ProcessGuardTests(Fixture):
         processes = [self.proc("cargo build --config custom.toml", cwd="/tmp/other")]
         self.assertIsNotNone(gc.active_build_block(processes, str(self.root), self.root_paths))
 
+    def test_every_config_occurrence_is_evaluated(self) -> None:
+        # Cargo accepts --config repeatedly; only the last target-dir wins,
+        # so a benign first value must not mask a colliding later one.
+        for command in (
+            "cargo build --config build.jobs=2 --config build.target-dir=repo/target/rune",
+            "cargo build --config=build.target-dir=/var/tmp/unrelated --config=build.target-dir=repo/target/rune",
+            "cargo build --config build.target-dir=repo/target/rune --config build.jobs=2",
+        ):
+            with self.subTest(command=command):
+                processes = [self.proc(command, cwd=str(self.tmp))]
+                self.assertIsNotNone(
+                    gc.active_build_block(processes, str(self.root), self.root_paths)
+                )
+
+    def test_spaced_config_assignment_is_detected(self) -> None:
+        processes = [
+            self.proc('cargo build --config "build . target-dir = repo/target/rune"', cwd=str(self.tmp))
+        ]
+        self.assertIsNotNone(gc.active_build_block(processes, str(self.root), self.root_paths))
+
+    def test_config_file_after_benign_config_fails_closed(self) -> None:
+        for command in (
+            "cargo build --config build.jobs=2 --config my.toml",
+            "cargo build --config build.jobs=2 --config myconf",
+        ):
+            with self.subTest(command=command):
+                processes = [self.proc(command, cwd="/tmp/other")]
+                self.assertIsNotNone(
+                    gc.active_build_block(processes, str(self.root), self.root_paths)
+                )
+
     def test_cargo_in_repo_cwd_without_explicit_target_dir_is_detected(self) -> None:
         processes = [self.proc("cargo test --offline", cwd=str(self.root))]
         self.assertIsNotNone(gc.active_build_block(processes, str(self.root), self.root_paths))

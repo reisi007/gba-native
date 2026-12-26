@@ -20,8 +20,11 @@ SAFETY
   Only Cargo profile directories and target-triple directories are walked.
 - Fail-closed active-build detection: cargo/rustc processes are inspected with
   their working directory and environment. Relative --manifest-path,
-  --target-dir and CARGO_TARGET_DIR values are resolved against the process
-  CWD. If inspection or the CWD is unavailable, deletion is refused.
+  --target-dir (every occurrence), --config build.target-dir (every
+  occurrence, both CLI forms) and CARGO_TARGET_DIR / CARGO_BUILD_TARGET_DIR
+  values are resolved against the process CWD; a --config file argument
+  (any non-assignment value) blocks fail-closed. If inspection or the CWD
+  is unavailable, deletion is refused.
 - Hardlink-correct accounting: unique inode bytes are counted once; a group of
   hardlinks is evictable only when every link is inside the scanned root and
   old enough, and freed bytes are credited only after the final unlink.
@@ -285,31 +288,58 @@ def _token_value(tokens: list[str], flag: str) -> str | None:
     return None
 
 
-def _config_target_dir(tokens: list[str]) -> str | None:
-    """Value of `--config build.target-dir=...` in either CLI form."""
-    direct = _token_value(tokens, "--config")
-    values = [direct] if direct else []
-    values.extend(
-        token[len("--config="):] for token in tokens if token.startswith("--config=")
-    )
-    for value in values:
-        match = re.match(r"build\.target-dir\s*=\s*(.+)$", value)
+def _config_values(tokens: list[str]) -> list[str]:
+    """All `--config` values in order (both `--config X` and `--config=X`).
+
+    Cargo accepts the flag repeatedly; every occurrence counts, so the
+    guard must evaluate each one, never just the first.
+    """
+    values: list[str] = []
+    for index, token in enumerate(tokens):
+        if token == "--config" and index + 1 < len(tokens):
+            values.append(tokens[index + 1])
+        elif token.startswith("--config="):
+            values.append(token[len("--config="):])
+    return values
+
+
+_CONFIG_TARGET_DIR_RE = re.compile(r"^build\s*\.\s*target-dir\s*=\s*(.+)$")
+_CONFIG_ASSIGNMENT_RE = re.compile(r"^\s*[A-Za-z0-9_-]+(?:\s*\.\s*[A-Za-z0-9_-]+)*\s*=")
+
+
+def _config_target_dirs(tokens: list[str]) -> list[str]:
+    """Every `--config build.target-dir=...` value (spaces around `.`/`=` ok)."""
+    found: list[str] = []
+    for value in _config_values(tokens):
+        match = _CONFIG_TARGET_DIR_RE.match(value.strip())
         if match:
-            return match.group(1).strip().strip("\"'")
-    return None
+            found.append(match.group(1).strip().strip("\"'"))
+    return found
 
 
 def _config_file_arg(tokens: list[str]) -> str | None:
-    """A `--config <file.toml>` argument: may set build.target-dir opaquely."""
-    direct = _token_value(tokens, "--config")
-    candidates = [direct] if direct else []
-    candidates.extend(
-        token[len("--config="):] for token in tokens if token.startswith("--config=")
-    )
-    for value in candidates:
-        if value.endswith(".toml"):
+    """A `--config <path>` argument: may set build.target-dir opaquely.
+
+    Cargo treats a --config value that is not a `key = value` assignment
+    as a path to a TOML file (with or without a .toml suffix), which can
+    set build.target-dir without showing it on the command line.
+    """
+    for value in _config_values(tokens):
+        if not _CONFIG_ASSIGNMENT_RE.match(value):
             return value
     return None
+
+
+def _flag_values(tokens: list[str], flag: str) -> list[str]:
+    """All values of a repeatable `--flag value` / `--flag=value` option."""
+    values: list[str] = []
+    prefix = flag + "="
+    for index, token in enumerate(tokens):
+        if token == flag and index + 1 < len(tokens):
+            values.append(tokens[index + 1])
+        elif token.startswith(prefix):
+            values.append(token[len(prefix):])
+    return values
 
 
 def _is_cargo_process(proc: ProcessInfo) -> bool:
@@ -344,14 +374,16 @@ def _cargo_process_conflict(
     base = cwd or repo_root
 
     explicit_values = [
-        value
-        for value in (
-            _token_value(tokens, "--target-dir"),
-            _config_target_dir(tokens),
-            proc.environ.get("CARGO_TARGET_DIR"),
-            proc.environ.get("CARGO_BUILD_TARGET_DIR"),
-        )
-        if value
+        *_flag_values(tokens, "--target-dir"),
+        *_config_target_dirs(tokens),
+        *(
+            value
+            for value in (
+                proc.environ.get("CARGO_TARGET_DIR"),
+                proc.environ.get("CARGO_BUILD_TARGET_DIR"),
+            )
+            if value
+        ),
     ]
     if _config_file_arg(tokens):
         # A --config TOML file can set build.target-dir opaquely; the file
