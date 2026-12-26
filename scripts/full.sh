@@ -46,3 +46,4 @@ info "Ratchet slow tier"
 run_ratchet check --tier slow "$@"
 
 info "full gate passed"
+run_target_gc

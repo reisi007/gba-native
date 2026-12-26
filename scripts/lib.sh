@@ -63,6 +63,22 @@ run_ratchet() {
   RATCHET_NO_UPDATE_CHECK=1 "$RATCHET" "$@"
 }
 
+# Post-gate Cargo target cleanup (issue #47). Called only after a gate has
+# succeeded. GC is advisory: a validation or process-inspection failure logs a
+# diagnostic and never changes the caller's exit status. No daily sweep.
+run_target_gc() {
+  if ! command -v python3 >/dev/null 2>&1; then
+    info "target-gc skipped: python3 is not on PATH"
+    return 0
+  fi
+  local status=0
+  python3 "$ROOT/scripts/target-gc.py" "$@" || status=$?
+  if [ "$status" -ne 0 ]; then
+    info "target-gc reported status $status (gate result unchanged)"
+  fi
+  return 0
+}
+
 # Resolve an installed Android SDK root. Returns 1 when none is found; callers
 # turn that into a gate-specific diagnostic.
 android_sdk_root() {

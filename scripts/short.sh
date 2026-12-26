@@ -34,4 +34,8 @@ cargo clippy --all-targets --offline -- -D warnings
 info "cargo test (unit and binary tests, debug)"
 cargo test --offline --quiet --lib --bins
 
+info "target-gc regression tests"
+python3 "$ROOT/scripts/test_target_gc.py" -q
+
 info "short gate passed"
+run_target_gc

@@ -90,3 +90,4 @@ xcrun simctl io "$UDID" screenshot "$OUT/launch.png"
 
 info "iOS simulator app launched; screenshot: ${OUT#"$ROOT"/}"
 info "this smoke gate does not verify physical-device signing, audible output, document-picker interaction or screen-reader parity"
+run_target_gc
