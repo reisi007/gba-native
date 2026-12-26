@@ -299,7 +299,14 @@ def _config_values(tokens: list[str]) -> list[str]:
         if token == "--config" and index + 1 < len(tokens):
             values.append(tokens[index + 1])
         elif token.startswith("--config="):
-            values.append(token[len("--config="):])
+            value = token[len("--config="):]
+            if value == "" and index + 1 < len(tokens):
+                # Collector join artifact: one argv item `--config= build...`
+                # (space after =) rejoins into `--config=` plus the value as
+                # separate tokens — reassemble the value.
+                values.append(tokens[index + 1])
+            else:
+                values.append(value)
     return values
 
 
@@ -385,7 +392,7 @@ def _cargo_process_conflict(
             if value
         ),
     ]
-    if _config_file_arg(tokens):
+    if _config_file_arg(tokens) is not None:
         # A --config TOML file can set build.target-dir opaquely; the file
         # may not be readable/ attributable here, so fail closed.
         return "cargo --config file may set a GC-root target dir (fail-closed)"

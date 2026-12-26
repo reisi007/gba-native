@@ -132,6 +132,15 @@ class ProcessGuardTests(Fixture):
                     gc.active_build_block(processes, str(self.root), self.root_paths)
                 )
 
+    def test_joined_config_value_after_equals_is_reassembled(self) -> None:
+        # The /proc collector rejoins argv with spaces: one argv item
+        # `--config= build.target-dir=...` arrives as `--config=` plus the
+        # assignment as the next token. The guard must still block.
+        processes = [
+            self.proc("cargo build --config= build.target-dir=repo/target/rune", cwd=str(self.tmp))
+        ]
+        self.assertIsNotNone(gc.active_build_block(processes, str(self.root), self.root_paths))
+
     def test_spaced_config_assignment_is_detected(self) -> None:
         processes = [
             self.proc('cargo build --config "build . target-dir = repo/target/rune"', cwd=str(self.tmp))
