@@ -26,6 +26,7 @@ bash "$ROOT/scripts/rune-browser.sh"
 
 if [ "$BUILD_ONLY" = 1 ]; then
   info "Rune browser build-only gate passed (Playwright runtime checks skipped; partial evidence only)"
+  run_target_gc
   exit 0
 fi
 
@@ -38,3 +39,4 @@ else
 fi
 
 info "canonical Rune browser gate passed (WASM, adapter tests, Chromium interaction checks)"
+run_target_gc

@@ -7,6 +7,8 @@
 #   3. the demo CLI
 #   4. a real native AOT proof against the synthetic fixture
 #   5. the Ratchet slow tier: the native/reference consistency proof
+#   6. post-gate target-GC, exactly once at the end (the nested short.sh call
+#      above runs with TARGET_GC_DEFER=1 so it does not clean up mid-gate)
 #
 # Generated output stays in a unique directory this script owns and removes.
 
@@ -21,7 +23,7 @@ require_cargo
 RATCHET=$(resolve_ratchet)
 
 info "short gate"
-"$ROOT/scripts/short.sh" "$@"
+TARGET_GC_DEFER=1 "$ROOT/scripts/short.sh" "$@"
 
 info "cargo test (debug, includes the native AOT integration test)"
 cargo test --offline
@@ -46,3 +48,4 @@ info "Ratchet slow tier"
 run_ratchet check --tier slow "$@"
 
 info "full gate passed"
+run_target_gc

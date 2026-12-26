@@ -378,6 +378,17 @@ tools stay under `target/tools` and `target/web-tools`. Do not run Cargo inside
 an app without a root-level target: nested generated files are scanned as
 maintained sources.
 
+After a successful `short.sh`, `full.sh` or canonical Rune build gate,
+`scripts/target-gc.py` bounds Cargo artefacts in the two canonical roots
+`target/` and `target/rune` (default 5 GiB per root via `TARGET_GC_MAX_GB`,
+files untouched for at least 7 days). It refuses to delete while a
+Cargo/rustc build for this repository is active (fail-closed), accounts for
+hardlinks correctly, and never touches `output/`, `target/tools`,
+`target/web-tools`, `target/rune-bound` or other non-Cargo artefacts. GC is
+advisory and never changes a gate's exit status; there is no scheduled sweep.
+Run `python3 scripts/target-gc.py --dry-run` to inspect before pruning, or
+`python3 scripts/test_target_gc.py` for its regression tests.
+
 The native integration test requires only the installed Cargo/rustc. It creates
 a fresh generated crate in an owned temporary directory, uses `--offline` and a
 separate `CARGO_TARGET_DIR`, and removes that directory afterwards. The harness

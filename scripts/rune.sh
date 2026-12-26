@@ -50,3 +50,4 @@ if grep -Eq '(^|[[:space:]])gba-native v' <<<"$TREE"; then
 fi
 
 info "Rune host gate passed (no live window, GPU or device claim)"
+run_target_gc
