@@ -5,6 +5,10 @@
 #   1. hard limit: every maintained Rust file has at most 500 physical lines
 #   2. Ratchet fast tier (the same counter above plus the source-population floor)
 #   3. rustfmt, Clippy with warnings denied, and the fast unit tests
+#   4. target-GC regression tests (requires python3: a hard gate prerequisite,
+#      unlike the advisory GC run below)
+#   5. post-gate target-GC (scripts/lib.sh run_target_gc), unless the caller
+#      sets TARGET_GC_DEFER=1 (full.sh does, so GC runs once at its end)
 #
 # The hard limit is checked directly, not only through the Ratchet baseline, so
 # editing or raising the baseline cannot dilute it.

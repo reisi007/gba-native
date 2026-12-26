@@ -7,6 +7,8 @@
 #   3. the demo CLI
 #   4. a real native AOT proof against the synthetic fixture
 #   5. the Ratchet slow tier: the native/reference consistency proof
+#   6. post-gate target-GC, exactly once at the end (the nested short.sh call
+#      above runs with TARGET_GC_DEFER=1 so it does not clean up mid-gate)
 #
 # Generated output stays in a unique directory this script owns and removes.
 

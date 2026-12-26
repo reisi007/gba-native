@@ -285,6 +285,33 @@ def _token_value(tokens: list[str], flag: str) -> str | None:
     return None
 
 
+def _config_target_dir(tokens: list[str]) -> str | None:
+    """Value of `--config build.target-dir=...` in either CLI form."""
+    direct = _token_value(tokens, "--config")
+    values = [direct] if direct else []
+    values.extend(
+        token[len("--config="):] for token in tokens if token.startswith("--config=")
+    )
+    for value in values:
+        match = re.match(r"build\.target-dir\s*=\s*(.+)$", value)
+        if match:
+            return match.group(1).strip().strip("\"'")
+    return None
+
+
+def _config_file_arg(tokens: list[str]) -> str | None:
+    """A `--config <file.toml>` argument: may set build.target-dir opaquely."""
+    direct = _token_value(tokens, "--config")
+    candidates = [direct] if direct else []
+    candidates.extend(
+        token[len("--config="):] for token in tokens if token.startswith("--config=")
+    )
+    for value in candidates:
+        if value.endswith(".toml"):
+            return value
+    return None
+
+
 def _is_cargo_process(proc: ProcessInfo) -> bool:
     tokens = _command_tokens(proc.command)
     if not tokens:
@@ -316,9 +343,22 @@ def _cargo_process_conflict(
     cwd = norm(proc.cwd) if proc.cwd else None
     base = cwd or repo_root
 
-    explicit = _token_value(tokens, "--target-dir") or proc.environ.get("CARGO_TARGET_DIR")
+    explicit_values = [
+        value
+        for value in (
+            _token_value(tokens, "--target-dir"),
+            _config_target_dir(tokens),
+            proc.environ.get("CARGO_TARGET_DIR"),
+            proc.environ.get("CARGO_BUILD_TARGET_DIR"),
+        )
+        if value
+    ]
+    if _config_file_arg(tokens):
+        # A --config TOML file can set build.target-dir opaquely; the file
+        # may not be readable/ attributable here, so fail closed.
+        return "cargo --config file may set a GC-root target dir (fail-closed)"
     explicit_abs: str | None = None
-    if explicit:
+    for explicit in explicit_values:
         # A relative target dir is resolved against the invocation CWD; if the
         # CWD is unknown, also check against the repository root (fail-closed).
         bases = [repo_root] if cwd is None else [cwd, repo_root]
@@ -326,7 +366,8 @@ def _cargo_process_conflict(
             candidate = resolve_relative(explicit, candidate_base)
             if _conflicts_with_roots(candidate, roots):
                 return f"target dir {candidate} is a GC root"
-        explicit_abs = resolve_relative(explicit, base)
+        if explicit_abs is None:
+            explicit_abs = resolve_relative(explicit, base)
 
     manifest_arg = _token_value(tokens, "--manifest-path") or proc.environ.get("CARGO_MANIFEST_DIR")
     manifest_abs = None
@@ -417,7 +458,7 @@ def _collect_proc() -> list[ProcessInfo] | None:
             for item in env_raw.split(b"\0"):
                 if b"=" in item:
                     key, value = item.split(b"=", 1)
-                    if key in {b"CARGO_TARGET_DIR", b"CARGO_MANIFEST_DIR"}:
+                    if key in {b"CARGO_TARGET_DIR", b"CARGO_BUILD_TARGET_DIR", b"CARGO_MANIFEST_DIR"}:
                         environ[key.decode()] = value.decode("utf-8", "replace")
         processes.append(ProcessInfo(pid, " ".join(args), cwd, environ))
     return processes
@@ -459,7 +500,9 @@ def _collect_ps() -> list[ProcessInfo] | None:
             env_listing = _ps_output(["ps", "eww", "-p", str(pid), "-o", "command="])
             if env_listing:
                 for token in env_listing.split():
-                    if token.startswith(("CARGO_TARGET_DIR=", "CARGO_MANIFEST_DIR=")):
+                    if token.startswith(
+                        ("CARGO_TARGET_DIR=", "CARGO_BUILD_TARGET_DIR=", "CARGO_MANIFEST_DIR=")
+                    ):
                         key, value = token.split("=", 1)
                         environ[key] = value
         processes.append(ProcessInfo(pid, command, cwd, environ))

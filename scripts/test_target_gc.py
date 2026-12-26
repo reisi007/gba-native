@@ -89,6 +89,35 @@ class ProcessGuardTests(Fixture):
         reason = gc.active_build_block(processes, str(self.root), self.root_paths)
         self.assertIsNotNone(reason)
 
+    def test_cwd_relative_target_dir_collision_is_detected(self) -> None:
+        # Relative value genuinely resolves into a GC root from the CWD
+        # (parent of the repo checkout), not only via the repo-root fallback.
+        processes = [
+            self.proc("cargo build --target-dir repo/target/rune", cwd=str(self.tmp))
+        ]
+        self.assertIsNotNone(gc.active_build_block(processes, str(self.root), self.root_paths))
+
+    def test_cargo_build_target_dir_env_is_detected(self) -> None:
+        processes = [
+            self.proc("cargo build", cwd=str(self.tmp), CARGO_BUILD_TARGET_DIR="repo/target/rune")
+        ]
+        self.assertIsNotNone(gc.active_build_block(processes, str(self.root), self.root_paths))
+
+    def test_config_target_dir_forms_are_detected(self) -> None:
+        for command in (
+            "cargo build --config=build.target-dir=repo/target/rune",
+            "cargo build --config build.target-dir=repo/target/rune",
+        ):
+            with self.subTest(command=command):
+                processes = [self.proc(command, cwd=str(self.tmp))]
+                self.assertIsNotNone(
+                    gc.active_build_block(processes, str(self.root), self.root_paths)
+                )
+
+    def test_config_file_arg_fails_closed(self) -> None:
+        processes = [self.proc("cargo build --config custom.toml", cwd="/tmp/other")]
+        self.assertIsNotNone(gc.active_build_block(processes, str(self.root), self.root_paths))
+
     def test_cargo_in_repo_cwd_without_explicit_target_dir_is_detected(self) -> None:
         processes = [self.proc("cargo test --offline", cwd=str(self.root))]
         self.assertIsNotNone(gc.active_build_block(processes, str(self.root), self.root_paths))
@@ -240,6 +269,22 @@ class AccountingTests(Fixture):
         self.assertEqual((freed, removed, total), (1024, 1, 2048))
         self.assertFalse(old.exists())
         self.assertTrue(recent.exists())
+
+    def test_evicts_oldest_of_several_old_files_first(self) -> None:
+        self.mark_cargo(self.target)
+        oldest = self.write_old(self.target / "debug/oldest", 1024)
+        middle = self.target / "debug/middle"
+        middle.write_bytes(b"z" * 1024)
+        middle_mtime = OLD_MTIME + 10 * 86400
+        os.utime(middle, (middle_mtime, middle_mtime))
+        groups = gc.scan_root(str(self.target), self.roots[0].profiles)
+        freed, removed, total, _ = gc.evict_groups(
+            groups, 1024, time.time(), 86400, dry_run=False
+        )
+        # Third element is the pre-eviction scanned total.
+        self.assertEqual((freed, removed, total), (1024, 1, 2048))
+        self.assertFalse(oldest.exists())
+        self.assertTrue(middle.exists())
 
     def test_protected_subtrees_and_non_cargo_artifacts_are_excluded(self) -> None:
         self.mark_cargo(self.target)
