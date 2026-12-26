@@ -6,7 +6,11 @@ name: Rune UI
 # physical-iOS-device execution. Android stays on its existing frontend.
 
 on:
+  # Push only on main: a same-repo PR branch push would otherwise run
+  # this workflow twice (push + pull_request events) and waste scarce
+  # macOS runners. PRs are covered by the pull_request event below.
   push:
+    branches: [main]
   pull_request:
 
 permissions:
