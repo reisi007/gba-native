@@ -24,8 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Install Rust 1.98.0
-        uses: dtolnay/rust-toolchain@1.98.0
+      - name: Install Rust 1.99.1
+        uses: dtolnay/rust-toolchain@1.99.1
         with:
           components: rustfmt, clippy
 
@@ -60,8 +60,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Install Rust 1.98.0 with iOS device and simulator targets
-        uses: dtolnay/rust-toolchain@1.98.0
+      - name: Install Rust 1.99.1 with iOS device and simulator targets
+        uses: dtolnay/rust-toolchain@1.99.1
         with:
           targets: aarch64-apple-ios,aarch64-apple-ios-sim
 
@@ -90,8 +90,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Install Rust 1.98.0 with wasm32
-        uses: dtolnay/rust-toolchain@1.98.0
+      - name: Install Rust 1.99.1 with wasm32
+        uses: dtolnay/rust-toolchain@1.99.1
         with:
           targets: wasm32-unknown-unknown
 

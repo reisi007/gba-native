@@ -14,8 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install Rust 1.98.0
-        uses: dtolnay/rust-toolchain@1.98.0
+      - name: Install Rust 1.99.1
+        uses: dtolnay/rust-toolchain@1.99.1
         with:
           components: rustfmt, clippy
 
@@ -56,8 +56,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install Rust 1.98.0
-        uses: dtolnay/rust-toolchain@1.98.0
+      - name: Install Rust 1.99.1
+        uses: dtolnay/rust-toolchain@1.99.1
 
       - name: Provision pinned Node, npm and Playwright Chromium
         run: ./scripts/web-browsers-install.sh
@@ -92,8 +92,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install Rust 1.98.0
-        uses: dtolnay/rust-toolchain@1.98.0
+      - name: Install Rust 1.99.1
+        uses: dtolnay/rust-toolchain@1.99.1
 
       - name: Native input-tester and guest audio on Windows
         shell: bash
@@ -128,8 +128,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install Rust 1.98.0 with the Android targets
-        uses: dtolnay/rust-toolchain@1.98.0
+      - name: Install Rust 1.99.1 with the Android targets
+        uses: dtolnay/rust-toolchain@1.99.1
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
 
@@ -185,8 +185,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install Rust 1.98.0 with the Android targets
-        uses: dtolnay/rust-toolchain@1.98.0
+      - name: Install Rust 1.99.1 with the Android targets
+        uses: dtolnay/rust-toolchain@1.99.1
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
 
@@ -212,8 +212,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install Rust 1.98.0
-        uses: dtolnay/rust-toolchain@1.98.0
+      - name: Install Rust 1.99.1
+        uses: dtolnay/rust-toolchain@1.99.1
 
       - name: Require an aarch64-apple-darwin host
         run: |
